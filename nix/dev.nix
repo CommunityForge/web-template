@@ -11,8 +11,11 @@ _: {
     let
       local = import ./local.nix;
 
-      # The whole local app -- database, API, screen -- for THIS checkout, on this checkout's ports
-      # (`local.nix`). Other checkouts' apps are never touched: several run side by side.
+      # The whole local app -- database, API, screen -- for THIS checkout, on the ports its caller
+      # names: the screen on PORT, the API on API_PORT. It derives neither and installs nothing, so
+      # whoever runs it (`nix run .#dev` below, or OpenForge's Preview, which runs `dev` from the dev
+      # shell after its own install) has done both. Other checkouts' apps are never touched: several
+      # run side by side.
       #
       # A restart stops only this checkout's previous run: the pids it recorded in `.dev-app.pids`,
       # and whatever still listens on this checkout's ports from inside this checkout. A process
@@ -31,6 +34,7 @@ _: {
         name = "dev";
         runtimeInputs = [
           nodejs
+          # For `db-migrate`, which runs `pnpm exec tsx` from the caller's PATH.
           pnpm
           supabase-cli
           pkgs.lsof
@@ -41,9 +45,13 @@ _: {
           pkgs.gnused
         ];
         text = ''
+          : "''${PORT:?names the port of the screen. Start the app with: nix run .#dev}"
+          : "''${API_PORT:?names the port of the API. Start the app with: nix run .#dev}"
+          export APP_PORT="$PORT"
+          export API_PORT
+
           root="$(git rev-parse --show-toplevel)"
           cd "$root"
-          ${local.appPorts}
           pids_file="$root/.dev-app.pids"
 
           # True when the process is running with its working directory inside this checkout.
@@ -116,8 +124,6 @@ _: {
           stop_ours $(listeners "$APP_PORT") $(listeners "$API_PORT")
           echo "$$" >"$pids_file"
 
-          pnpm install
-
           echo "[dev] screen on port $APP_PORT, API on port $API_PORT"
           (cd apps/frontend && exec ./node_modules/.bin/vite) \
             > >(sed -u 's/^/[web] /') 2>&1 &
@@ -137,14 +143,33 @@ _: {
           wait -n "$web" "$api"
         '';
       };
+
+      # `nix run .#dev`: this checkout's ports (`local.nix`), its packages installed, then `dev`.
+      checkout = pkgs.writeShellApplication {
+        name = "dev-checkout";
+        runtimeInputs = [
+          nodejs
+          pnpm
+          pkgs.git
+          pkgs.coreutils
+        ];
+        text = ''
+          cd "$(git rev-parse --show-toplevel)"
+          ${local.appPorts}
+          pnpm install
+          exec ${pkgs.lib.getExe launcher}
+        '';
+      };
     in
     {
+      # In the dev shell (`flake.nix`), and built by `nix flake check` with every package, so
+      # shellcheck reads the launcher in CI.
+      packages.dev = launcher;
       apps.dev = {
         type = "app";
         meta.description = "Run the whole app locally: Supabase, the API and the screen, on this checkout's ports";
-        program = launcher;
+        program = checkout;
       };
-      # Built by `nix flake check` so shellcheck reads the launcher in CI.
-      checks.dev = launcher;
+      checks.dev-checkout = checkout;
     };
 }

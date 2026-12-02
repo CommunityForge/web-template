@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "name": "Web Application",
+  "devShell": "default",
+  "fixes": [],
+  "checks": [],
+  "capabilities": { "network": [], "ports": [] },
+  "instructions": { "build": "docs/openforge-build.md" },
+  "preview": {
+    "install": {
+      "commands": [
+        { "name": "App parts", "command": ["pnpm", "install", "--frozen-lockfile"] },
+        {
+          "name": "Database",
+          "command": ["supabase", "stack", "install", "--runtime", "native", "--frozen"]
+        }
+      ],
+      "network": ["registry.npmjs.org", "github.com", "release-assets.githubusercontent.com"],
+      "systemV": []
+    },
+    "serve": {
+      "command": ["dev"],
+      "stop": ["supabase", "stop"],
+      "screen": { "env": "PORT" },
+      "ports": [{ "env": "API_PORT" }],
+      "systemV": ["SharedMemory", "Semaphores"],
+      "knownGaps": [
+        { "_tag": "HomePath", "path": ".supabase" },
+        { "_tag": "AnyLoopbackConnect" },
+        { "_tag": "SharedTempSockets", "prefixes": ["supabase-", "supabase-pg."] },
+        { "_tag": "AnyBind" }
+      ]
+    }
+  }
+}

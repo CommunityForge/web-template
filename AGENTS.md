@@ -92,9 +92,14 @@ process.
 
 - **Ports.** The screen takes the port the panel assigns (`autoPort`: 5173 when free, the next free
   one otherwise, handed over in `PORT`); outside the panel, and for the API always, ports are derived
-  from the checkout path, so every launcher agrees. `nix/local.nix` holds that rule and every value
-  the launchers export. Sign-in redirects allow any loopback port (`config.toml`'s
+  from the checkout path in 4000-9999, out of the 10000-32767 Supabase takes its own from, so every
+  launcher agrees. `nix/local.nix` holds that rule and every value the launchers export. The screen
+  and the API bind `127.0.0.1` alone. Sign-in redirects allow any loopback port (`config.toml`'s
   `additional_redirect_urls`).
+- **`dev` in the dev shell** is the app itself, on the ports its caller names in `PORT` and
+  `API_PORT`; it derives neither and installs nothing. `nix run .#dev` derives this checkout's
+  ports and runs `pnpm install` before it. OpenForge's Preview (`openforge.json`) runs `dev` after
+  its own install steps, on ports OpenForge assigns.
 - **Database.** Supabase's stack engine on the native runtime: every service a host process, no
   Docker. One stack per checkout and git branch, its ports allocated and remembered by the CLI, its
   data in `~/.supabase/stacks/`; services start on first use and stop after a minute idle. The
@@ -102,8 +107,8 @@ process.
   `supabase stack destroy` deletes it and its data. The first start downloads about 360 MB.
 - **Supported hosts.** macOS 14+ on Apple silicon; Linux with glibc 2.35+ (WSL Ubuntu 22.04+).
   Elsewhere the launcher stops and says so: NEEDS YOU, since only the person can change machine.
-- **Restart.** Start order: platform check, stop this checkout's previous run, `pnpm install`,
-  screen, Supabase, migrations, API. A restart stops only processes of this checkout (pids in
+- **Restart.** Start order: `pnpm install` (`nix run .#dev` alone), platform check, stop this
+  checkout's previous run, screen, Supabase, migrations, API. A restart stops only processes of this checkout (pids in
   `.dev-app.pids`, and listeners on its own ports running from inside it), never another project's,
   so calling it again is always safe. A port held by something else is a refused start naming it.
 - **Live vs restart.** A screen edit shows at once. An API edit restarts the API by itself, and the
@@ -121,6 +126,7 @@ this checkout's Supabase running and say so when it is not.
 
 ```
 supabase/                Supabase CLI project: `config.toml`, `seed.sql` (auth.* only; DDL is packages/db's)
+openforge.json           OpenForge's manifest: the template's name, its Preview, the build Step's instructions
 ```
 
 The units, each with an `AGENTS.md` recording only what is specific to it:

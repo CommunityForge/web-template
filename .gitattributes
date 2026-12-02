@@ -10,3 +10,9 @@ pnpm-lock.yaml -diff linguist-generated
 flake.lock     -diff linguist-generated
 
 tsconfig*.json linguist-language=JSON-with-Comments
+
+# What a project OpenForge makes from this template starts without: GitHub's archive, which OpenForge
+# fetches, leaves these out. Never `openforge.json`, `docs/openforge-build.md` or anything the flake
+# reads: OpenForge reads the template from that same archive.
+.gitmodules export-ignore
+TODO.md     export-ignore

@@ -9,7 +9,7 @@ production deployment. Nothing here is exported for another package to import.
 | Module                 | Owns                                                                                         |
 | ---------------------- | -------------------------------------------------------------------------------------------- |
 | `Http.ts`              | The portable root: `ApiLive` with every group, `CorsLive` and `FailureLogLive`; `LoggerLive` |
-| `Node.ts`              | `HttpLive`: the portable root bound to a `NodeHttpServer` on `API_PORT`                      |
+| `Node.ts`              | `HttpLive`: the portable root bound to a `NodeHttpServer` on `127.0.0.1:API_PORT`            |
 | `main.ts`              | `Layer.launch(Node.HttpLive)` under `NodeRuntime.runMain`                                    |
 | `Worker.ts`            | `SqlRequestLive`, `configProvider(env)`, `AppLive(env)`, and `export default { fetch }`      |
 | `Auth.ts`              | `AuthLive`: the auth middleware over a Supabase-bound `TokenVerifier`                        |
@@ -129,7 +129,9 @@ service, its repository, a store client no one else uses) sits on that group's l
 
 A layer whose SHAPE depends on configuration is `Layer.unwrap` of an effect that reads the config and returns the
 layer (`LoggerLive`, `HttpLive`). A layer whose VALUES come from configuration takes a `Config` in its options
-(`NodeHttpServer.layerConfig(createServer, { port: Config.Port("API_PORT") })`). Neither takes a plain argument. A
+(`NodeHttpServer.layerConfig(createServer, { port: Config.Port("API_PORT") })`). Neither takes a plain argument: a
+fixed value is `Config.succeed`, as `ServerLive`'s `127.0.0.1` host is (`layerConfig` takes `Config.Wrap<Options>`,
+whose every leaf is a `Config`). A
 comma-separated variable is `Config.Array(Schema.String, "APP_ORIGINS")`: `Config.Array` is a `Config` constructor
 taking the item schema and the path, and the older `Config.schema(Config.Array(...))` form no longer type-checks.
 

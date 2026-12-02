@@ -28,13 +28,18 @@ const withLogAddress = <A, E, R>(layer: Layer.Layer<A, E, R>): Layer.Layer<A, E,
   ).pipe(Layer.provideMerge(layer))
 
 /**
- * No default: every launcher names its port, so an unset `API_PORT` is a broken deployment that refuses to start rather
- * than squatting on a guessed one.
+ * Listens on `127.0.0.1`, never every interface, at `API_PORT`.
+ *
+ * **Details**
+ *
+ * No default port: every launcher names its port, so an unset `API_PORT` is a broken deployment that refuses to start
+ * rather than squatting on a guessed one. The host is fixed: the screen's `/api` proxy reaches the API on `127.0.0.1`.
  *
  * @since 0.0.0
  * @category layers
  */
 export const ServerLive = NodeHttpServer.layerConfig(NodeHttp.createServer, {
+  host: Config.succeed("127.0.0.1"),
   port: Config.Port("API_PORT"),
 })
 

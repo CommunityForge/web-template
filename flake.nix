@@ -200,7 +200,8 @@
           };
           devShells.default = pkgs.mkShell {
             name = "${projectName}-devshell";
-            packages = toolchainPackages;
+            # `dev` runs the whole local app on the ports its caller names; see `nix/dev.nix`.
+            packages = toolchainPackages ++ [ config.packages.dev ];
             # `./.claude` doubles as CLAUDE_CONFIG_DIR for Claude Code started from this
             # shell -- see AGENTS.md "Agent configuration". Guarded on `flake.nix` so
             # entering the shell from a subdirectory does not scatter stray `.claude/`

@@ -26,10 +26,12 @@ export default defineConfig(({ command, isPreview }) => ({
       "@": path.join(here, "src"),
     },
   },
-  // `/api` on the screen's own origin, as the Worker serves it in production.
+  // `/api` on the screen's own origin, as the Worker serves it in production. The screen binds
+  // `127.0.0.1`, not `localhost`, which Node resolves to `::1`.
   ...(command === "serve" && isPreview !== true
     ? {
         server: {
+          host: "127.0.0.1",
           port: launcherPort("APP_PORT"),
           strictPort: true,
           proxy: { "/api": { target: `http://127.0.0.1:${launcherPort("API_PORT")}` } },

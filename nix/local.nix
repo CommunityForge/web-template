@@ -3,11 +3,11 @@
 # Nothing here is a fixed port. Each checkout runs its own whole app -- screen, API and database --
 # so several checkouts can run side by side:
 #
-# - The screen and the API take ports DERIVED FROM THE CHECKOUT PATH, in 10000-19999: below the
-#   20000-32767 range the Supabase stack allocates from, and below every OS's ephemeral range. Every
-#   launcher derives the same pair, so `.#dev`, `.#server-dev` and `.#frontend-dev`'s `/api` proxy
-#   agree without a state file. The screen takes the desktop panel's `PORT` instead when the panel
-#   assigns one.
+# - The screen and the API take ports DERIVED FROM THE CHECKOUT PATH, in 4000-9999: below the
+#   10000-32767 range the Supabase stack takes its services' ports from, and below every OS's
+#   ephemeral range. Every launcher derives the same pair, so `.#dev`, `.#server-dev` and
+#   `.#frontend-dev`'s `/api` proxy agree without a state file. The screen takes the desktop
+#   panel's `PORT` instead when the panel assigns one.
 # - The database is this checkout's Supabase stack, whose ports the stack engine allocates and
 #   remembers. Launchers read them from `supabase status --env` at start.
 rec {
@@ -17,13 +17,15 @@ rec {
   DB_PASSWD = "postgres";
   DB_DATABASE = "postgres";
 
-  # Exports APP_PORT and API_PORT. Needs `git` and `cksum` on PATH. Two checkouts landing on the same
-  # slot (one chance in 5000) is a refused start naming the port, never a silent move.
+  # Exports PORT and APP_PORT, the screen's, and API_PORT. Needs `git` and `cksum` on PATH. Two
+  # checkouts landing on the same slot (one chance in 3000) is a refused start naming the port,
+  # never a silent move.
   appPorts = ''
     app_slot="$(git rev-parse --show-toplevel | cksum | cut -d' ' -f1)"
-    app_slot=$((app_slot % 5000))
-    export APP_PORT="''${PORT:-$((10000 + 2 * app_slot))}"
-    export API_PORT="$((10001 + 2 * app_slot))"
+    app_slot=$((app_slot % 3000))
+    export PORT="''${PORT:-$((4000 + 2 * app_slot))}"
+    export APP_PORT="$PORT"
+    export API_PORT="$((4001 + 2 * app_slot))"
     unset app_slot
   '';
 

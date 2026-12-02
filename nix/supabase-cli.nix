@@ -1,33 +1,32 @@
 # The Supabase CLI at a release new enough for the native stack runtime (`[experimental] stack`,
-# `supabase start --runtime native`). nixpkgs still ships an older release; drop this file once
-# `pkgs.supabase-cli` reaches the same version.
+# `supabase start --runtime native`, `supabase stack install`). nixpkgs still ships an older
+# release; drop this file once `pkgs.supabase-cli` reaches the same version.
 #
-# The release binaries, not a source build: from 2.120 the CLI is a Bun-compiled program with a Go
-# sidecar, built from a Bun/pnpm monorepo the Nix sandbox cannot fetch for. The hashes are the
-# release's own published checksums. The program finds `supabase-go` beside its own executable, so
-# both stay in `bin/`.
+# The release binaries, not a source build: the CLI is a Bun-compiled program built from a Bun/pnpm
+# monorepo the Nix sandbox cannot fetch for. The hashes are the release's own published checksums.
+# From 3.0.0 a release is the one `supabase` program, with no Go sidecar beside it.
 #
 # Usage statistics are OFF: `supabase` is a wrapper setting `SUPABASE_TELEMETRY_DISABLED=1`, which the
-# CLI honors and passes on to the sidecar. Every caller (dev shell, launchers, CI) runs the wrapper.
+# CLI honors. Every caller (dev shell, launchers, CI) runs the wrapper.
 #
 # NOT stripped and NOT patched: a Bun-compiled binary carries its program as a payload that strip
 # and patchelf damage. The Linux build therefore runs on a host with a standard glibc loader (WSL
 # Ubuntu, CI's Ubuntu runners), not on bare NixOS.
 { pkgs }:
 let
-  version = "2.122.0";
+  version = "3.4.0";
   platforms = {
     aarch64-darwin = {
       asset = "darwin_arm64";
-      hash = "sha256-/oel+XgdVCPb1eu6LVpuGlQdAXVNFJQcV0lS5WleqrA=";
+      hash = "sha256-Ywzz9Sghwz7WAj5/OV4d6vXMB8Coi34aryWWbB/KmW0=";
     };
     aarch64-linux = {
       asset = "linux_arm64";
-      hash = "sha256-iYC0YESroIY/JqG0E0pJjSx03w2t8kKJu0+qhnKVEcw=";
+      hash = "sha256-NfIR7eO0tq5HnLaq9vMj2/VvcmjatQPPT1SbKXNYBAI=";
     };
     x86_64-linux = {
       asset = "linux_amd64";
-      hash = "sha256-We0GaEe5jXRhxg6RCdQMq2uXVhd84G67BbUTOFGfUTY=";
+      hash = "sha256-2C+PyKFhHEW5QisQN49h32FDJffiViSs2jcEVEUT1qw=";
     };
   };
   platform = platforms.${pkgs.stdenv.hostPlatform.system};
@@ -47,7 +46,7 @@ pkgs.stdenvNoCC.mkDerivation {
   nativeBuildInputs = [ pkgs.makeWrapper ];
   installPhase = ''
     runHook preInstall
-    install -Dm755 -t $out/bin supabase supabase-go
+    install -Dm755 -t $out/bin supabase
     wrapProgram $out/bin/supabase --set SUPABASE_TELEMETRY_DISABLED 1
     runHook postInstall
   '';
