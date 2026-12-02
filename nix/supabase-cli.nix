@@ -9,6 +9,11 @@
 # Usage statistics are OFF: `supabase` is a wrapper setting `SUPABASE_TELEMETRY_DISABLED=1`, which the
 # CLI honors. Every caller (dev shell, launchers, CI) runs the wrapper.
 #
+# On macOS the wrapper also puts `/usr/bin` LAST on PATH: the native stack finds the user's home
+# with `dscacheutil`, a macOS program with no Nix package, run by name. A caller whose PATH is the
+# dev shell's alone, as OpenForge's Preview is, otherwise fails `supabase start` with
+# `NotFound: ChildProcess.spawn (dscacheutil …)`. Last, so nothing of the dev shell is shadowed.
+#
 # NOT stripped and NOT patched: a Bun-compiled binary carries its program as a payload that strip
 # and patchelf damage. The Linux build therefore runs on a host with a standard glibc loader (WSL
 # Ubuntu, CI's Ubuntu runners), not on bare NixOS.
@@ -47,7 +52,7 @@ pkgs.stdenvNoCC.mkDerivation {
   installPhase = ''
     runHook preInstall
     install -Dm755 -t $out/bin supabase
-    wrapProgram $out/bin/supabase --set SUPABASE_TELEMETRY_DISABLED 1
+    wrapProgram $out/bin/supabase --set SUPABASE_TELEMETRY_DISABLED 1${pkgs.lib.optionalString pkgs.stdenv.hostPlatform.isDarwin " --suffix PATH : /usr/bin"}
     runHook postInstall
   '';
   meta = {
